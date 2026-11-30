@@ -1,0 +1,14 @@
+name: telecom_churn
+version: "1.0"
+config-version: 2
+profile: telecom_churn
+model-paths: ["models"]
+
+models:
+  telecom_churn:
+    staging:
+      +materialized: view
+      +schema: silver
+    marts:
+      +materialized: table
+      +schema: gold

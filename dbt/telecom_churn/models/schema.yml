@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Customer profiles, one row per customer.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Cairo", "Alex", "Delta", "UpperEgypt"]
+      - name: plan_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Basic", "Plus", "Premium"]
+      - name: contract_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Monthly", "Annual"]
+      - name: churned
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+  - name: stg_daily_activity
+    description: Daily per-customer activity aggregates.
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: activity_date
+        data_tests:
+          - not_null
+
+  - name: customer_churn_features
+    description: Customer-level feature table used for training and scoring.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: churned
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]

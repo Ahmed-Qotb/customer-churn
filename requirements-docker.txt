@@ -1,0 +1,21 @@
+# Container-only dependencies.
+# The local development environment is managed by uv (see pyproject.toml);
+# this file exists so the image does not need uv, and so Airflow can be pinned
+# separately from the app libraries.
+apache-airflow>=3.0,<3.2
+
+pyspark==4.3.0
+dbt-postgres>=1.11,<2
+
+psycopg[binary]>=3.2
+pandas>=2.2,<3
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+joblib>=1.4
+
+fastapi>=0.115
+uvicorn[standard]>=0.30
+streamlit>=1.40,<2
+httpx>=0.27
+confluent-kafka>=2.5
+python-dotenv>=1.0

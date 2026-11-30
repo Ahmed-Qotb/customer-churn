@@ -1,0 +1,163 @@
+name: telecom-churn
+
+# One image for every Python service: Airflow, Spark, API and UI.
+# Only the build and shared environment live here; each service adds its command.
+x-app: &app
+  build: .
+  image: telecom-churn:local
+  working_dir: /opt/project
+  volumes:
+    - ./:/opt/project
+  environment: &app-env
+    PYTHONPATH: /opt/project/src
+    PROJECT_DIR: /opt/project
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    KAFKA_BOOTSTRAP: kafka:9092
+    API_URL: http://api:8000
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: churn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Airflow keeps its own SQLite metadata inside the airflow-home volume, so it
+  # has no dependency on the application database.
+  airflow:
+    <<: *app
+    command: ["bash", "-lc", "airflow standalone"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./:/opt/project
+      - airflow-home:/opt/airflow
+    environment:
+      <<: *app-env
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kafka:
+    image: apache/kafka:3.9.1
+    ports:
+      - "127.0.0.1:9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  # One-shot: create the topic, then exit.
+  setup-topics:
+    <<: *app
+    command: ["python", "-m", "telecom_customer_churn.kafka.topics"]
+    depends_on:
+      - kafka
+    restart: "no"
+
+  producer:
+    <<: *app
+    command:
+      - python
+      - -m
+      - telecom_customer_churn.kafka.producer
+      - --rate
+      - "200"
+      - --days
+      - "1"
+    depends_on:
+      - kafka
+    profiles: ["live"]
+    restart: unless-stopped
+
+  spark-stream:
+    <<: *app
+    command:
+      - bash
+      - -lc
+      - >-
+        spark-submit --master 'local[2]' --driver-memory 2g
+        --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.3.0
+        src/telecom_customer_churn/pipelines/streaming/pipeline.py
+    depends_on:
+      - kafka
+    profiles: ["live"]
+    restart: unless-stopped
+
+  scoring-worker:
+    <<: *app
+    command: ["python", "-m", "telecom_customer_churn.workers.scoring_worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["live"]
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    command:
+      - uvicorn
+      - telecom_customer_churn.api.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui:
+    <<: *app
+    command:
+      - streamlit
+      - run
+      - ui/streamlit_app.py
+      - --server.address
+      - "0.0.0.0"
+      - --server.port
+      - "8501"
+      - --browser.gatherUsageStats
+      - "false"
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  airflow-home:

@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: Raw tables landed by the batch Spark job.
+    tables:
+      - name: customer_profiles
+        description: One row per customer, from customer_profiles.csv.
+        columns:
+          - name: customer_id
+            data_tests:
+              - unique
+              - not_null
+      - name: daily_activity
+        description: Spark-aggregated activity, one row per customer per day.
+        columns:
+          - name: customer_id
+            data_tests:
+              - not_null
+          - name: activity_date
+            data_tests:
+              - not_null

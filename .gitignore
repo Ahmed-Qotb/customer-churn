@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local secrets / env
+.env
+
+# Local data artifacts
+artifacts/
+infra/jars/
+spark-warehouse/
+
+infra/hadoop/
+
+dbt/telecom_churn/target/
+dbt/telecom_churn/logs/
+dbt/telecom_churn/dbt_packages/
+
+
+dbt/**/.user.yml
+
+
+data/bronze/
+data/silver/
+
+
+data/checkpoints/
+

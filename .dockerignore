@@ -1,0 +1,18 @@
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+
+# Runtime output, regenerated inside the container
+data/bronze
+data/silver
+data/checkpoints
+artifacts
+logs
+dbt/**/target
+dbt/**/logs
+dbt/**/dbt_packages
+spark-warehouse

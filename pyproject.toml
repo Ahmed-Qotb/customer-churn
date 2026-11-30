@@ -1,0 +1,55 @@
+[project]
+name = "telecom-customer-churn"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { email = "ahmedhassan99fg@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "confluent-kafka",
+    "dbt-postgres>=1.11.0",
+    "fastapi",
+    "httpx",
+    "ipykernel>=7.4.0",
+    "joblib",
+    "numpy",
+    "pandas>=3.1.1",
+    "psycopg[binary]",
+    "pyarrow",
+    "pydantic",
+    "pydantic-settings",
+    "pyspark>=4.3.0",
+    "python-dotenv",
+    "scikit-learn",
+    "sqlalchemy",
+    "streamlit",
+    "uvicorn[standard]",
+]
+
+[project.scripts]
+telecom-customer-churn = "telecom_customer_churn:main"
+
+[build-system]
+requires = ["uv_build>=0.12.22,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: requires the Postgres container",
+    "spark: requires Java and the Hadoop winutils binaries",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
