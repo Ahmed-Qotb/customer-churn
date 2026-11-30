@@ -11,21 +11,8 @@ Everything below was executed and verified on Windows 11 with PowerShell.
 
 ## 1. Architecture
 
-```
-                    ┌───────────────────── batch (Airflow, daily) ─────────────────────┐
-  activity_*.csv ──►│  extract ──► Spark transform ──► bronze.daily_activity            │
-  customer_profiles │                    │                                             │
-                    │                    └──► dbt: silver views ──► gold features      │
-                    └──────────────────────────────────┬───────────────────────────────┘
-                                                       │
-                                          check_gold ──► train ──► artifacts/
-                                                       │
-  Kafka ──► Spark Structured Streaming ──► bronze.live_events ──► scoring worker
-                                                       │
-                                                       └──► ml.churn_predictions
-                                                                     │
-                                                          FastAPI ──► Streamlit
-```
+<img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/ab303bd6-dc53-47fd-88e0-a41ab00da606" />
+
 
 | Layer | Where | Written by | Grain |
 |---|---|---|---|
@@ -366,31 +353,3 @@ uv run black --check src ui tests dags
 ```
 
 CI runs the same three steps on Ubuntu with Java 21, excluding integration tests
-(there is no Postgres service in CI).
-
----
-
-## 14. Troubleshooting
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `java` not found | no JDK | install JDK 17, set `JAVA_HOME` |
-| `HADOOP_HOME and hadoop.home.dir are unset` | winutils missing | set `HADOOP_HOME` to `infra/hadoop` |
-| `Python worker failed to connect back` | Spark bound to a virtual adapter | `SPARK_LOCAL_IP=127.0.0.1` |
-| `ClassNotFoundException: org.postgresql.Driver` | jar added after the JVM started | pass `--jars` and `--driver-class-path` to `spark-submit` |
-| Every container: `bad message` | corrupted containerd snapshotter store | disable it in Docker Desktop (falls back to `overlay2`) |
-| `schema "bronze" already exists` | init script re-run | harmless `NOTICE` |
-| dbt changes not applied | init scripts only run on an empty volume | apply SQL manually or reset the volume |
-
----
-
-## 15. Known limitations
-
-- Airflow runs with SQLite metadata and the sequential executor — fine for a demo, not
-  for concurrent production use.
-- The API has no authentication.
-- One snapshot per gold build; the mart is rebuilt, not appended.
-- Live scoring merges new events onto stored gold features, so a live score mixes a
-  historical window with recent activity. It is a demo simplification, not a
-  strictly correct as-of computation.
-- Metrics are capped by the synthetic label (oracle AUC 0.6287), not by the pipeline.
