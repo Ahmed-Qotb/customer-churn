@@ -79,6 +79,8 @@ artifacts/                  churn_model.joblib · metrics.json
 
 ## 4. Dataset
 
+<img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/68aa57b7-90b7-424b-9680-b08b877a6177" />
+
 - **120,000 customer profiles** (`customer_profiles.csv`), one row per customer, includes
   the `churned` label.
 - **12 daily activity files** (`activity_2026-11-09.csv` … `2026-11-20.csv`), 85,000 events
@@ -150,6 +152,8 @@ the bronze tables, the staging tables, `bronze.live_events` and `ml.churn_predic
 ---
 
 ## 6. Batch workflow
+
+<img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/e482ff5e-0c23-4be5-b8a7-a8f6ca347faa" />
 
 ### 6.1 Local run
 
@@ -299,6 +303,7 @@ Verified calls:
 ---
 
 ## 11. UI
+<img width="1896" height="948" alt="image" src="https://github.com/user-attachments/assets/539eae28-9f18-44ab-b28f-8695ad0fa020" />
 
 ```powershell
 uv run streamlit run ui/streamlit_app.py
