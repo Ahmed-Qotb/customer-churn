@@ -9,7 +9,6 @@ import csv
 from datetime import date, timedelta
 
 import numpy as np
-
 from app.config import ROOT
 
 SOURCE = ROOT / "data" / "source"
