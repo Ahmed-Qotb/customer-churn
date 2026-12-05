@@ -1,4 +1,5 @@
 """Small shared config: file paths, SQL connection, model feature names."""
+
 import os
 from pathlib import Path
 

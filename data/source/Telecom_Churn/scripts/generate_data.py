@@ -3,6 +3,7 @@
 First run: python scripts/generate_data.py --customers 120000 --days 12 --events-per-day 85000
 Later: python scripts/generate_data.py --date 2026-11-21
 """
+
 import argparse
 import csv
 from datetime import date, timedelta
@@ -27,15 +28,28 @@ def generate_day(day, customer_ids, rng, events_per_day):
     late = rng.binomial(1, 0.018, events_per_day)
     with path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
-        writer.writerow([
-            "event_id", "customer_id", "activity_date", "usage_minutes", "data_gb",
-            "support_call", "late_payment"
-        ])
-        writer.writerows(zip(
-            (f"{day:%Y%m%d}-{i:07d}" for i in range(events_per_day)),
-            picks, (day.isoformat() for _ in range(events_per_day)), minutes, data,
-            support, late,
-        ))
+        writer.writerow(
+            [
+                "event_id",
+                "customer_id",
+                "activity_date",
+                "usage_minutes",
+                "data_gb",
+                "support_call",
+                "late_payment",
+            ]
+        )
+        writer.writerows(
+            zip(
+                (f"{day:%Y%m%d}-{i:07d}" for i in range(events_per_day)),
+                picks,
+                (day.isoformat() for _ in range(events_per_day)),
+                minutes,
+                data,
+                support,
+                late,
+            )
+        )
     print(f"Generated {path.name}: {events_per_day:,} events")
     return path
 
@@ -85,13 +99,26 @@ def make_dataset(customers=120000, days=12, events_per_day=85000):
     )
     probability = 1 / (1 + np.exp(-score))
     churn = rng.binomial(1, probability)
-    with (SOURCE / "customer_profiles.csv").open("w", newline="", encoding="utf-8") as output:
+    with (SOURCE / "customer_profiles.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as output:
         writer = csv.writer(output)
-        writer.writerow([
-            "customer_id", "age", "region", "plan_type", "contract_type",
-            "tenure_months", "monthly_fee", "autopay", "churned",
-        ])
-        writer.writerows(zip(ids, age, region, plan, contract, tenure, fee, autopay, churn))
+        writer.writerow(
+            [
+                "customer_id",
+                "age",
+                "region",
+                "plan_type",
+                "contract_type",
+                "tenure_months",
+                "monthly_fee",
+                "autopay",
+                "churned",
+            ]
+        )
+        writer.writerows(
+            zip(ids, age, region, plan, contract, tenure, fee, autopay, churn)
+        )
     print(f"Customers: {customers:,}; activity: {days * events_per_day:,} events")
     print(f"Simulated churn rate: {churn.mean():.1%}")
 
@@ -101,7 +128,9 @@ def main():
     parser.add_argument("--customers", type=int, default=120000)
     parser.add_argument("--days", type=int, default=12)
     parser.add_argument("--events-per-day", type=int, default=85000)
-    parser.add_argument("--date", help="Generate one extra day (uses existing customer IDs)")
+    parser.add_argument(
+        "--date", help="Generate one extra day (uses existing customer IDs)"
+    )
     args = parser.parse_args()
     if args.customers <= 0 or args.days <= 0 or args.events_per_day <= 0:
         parser.error("Customers, days and events-per-day must all be positive")
@@ -110,7 +139,9 @@ def main():
         SOURCE.mkdir(parents=True, exist_ok=True)
         customer_file = SOURCE / "customer_profiles.csv"
         if not customer_file.exists():
-            parser.error("customer_profiles.csv missing; generate initial dataset first")
+            parser.error(
+                "customer_profiles.csv missing; generate initial dataset first"
+            )
         with customer_file.open(newline="", encoding="utf-8") as file:
             num = sum(1 for _ in file) - 1
         # Deterministic per day so retrying creates identical data.
